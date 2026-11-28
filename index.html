@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0d1f">
+<title>Party Portal</title>
+<link rel="icon" href="portal.svg" type="image/svg+xml">
+<style>
+  @font-face { font-family: PS2P; src: url("PressStart2P-Regular.ttf"); font-display: block; }
+  @font-face { font-family: Chakra; font-weight: 500; src: url("m500-latin.woff2") format("woff2"); unicode-range: U+0000-00FF; }
+  @font-face { font-family: Chakra; font-weight: 500; src: url("m500-latinext.woff2") format("woff2"); unicode-range: U+0100-024F; }
+  :root { --ink: #0b0d1f; --cream: #f4efe0; --peri: #8f9bd6; --amber: #ffc94a; --rust: #b6542b;
+    /* one unit of the design: 1px of the 1920x1080 screen */
+    --u: min(0.0521vw, 0.0926vh); }
+  @media (orientation: portrait) { :root { --u: 0.076vw; } }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--cream); overflow: hidden; }
+  ::selection { background: var(--amber); color: var(--ink); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+  #fx { z-index: 3; }
+  /* scan lines and darker corners of an arcade tube */
+  body::after { content: ""; position: fixed; inset: 0; z-index: 4; pointer-events: none;
+    background: repeating-linear-gradient(transparent 0 3px, rgb(0 0 0 / 0.22) 3px 4px), radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.55)); }
+  main { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(64 * var(--u)); text-align: center; font-family: PS2P, monospace; }
+  h1 { margin: 0; font-weight: 400; font-size: calc(190 * var(--u)); line-height: 1.15; color: var(--amber); }
+  .word { display: block; white-space: nowrap; }
+  .l { display: inline-block; transform-origin: 50% 100%; text-shadow: 0 0.06em 0 var(--rust); will-change: transform; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  .frame { position: relative; padding: calc(24 * var(--u)); }
+  /* the amber frame, one bar a side, so it can draw itself */
+  .bar { position: absolute; background: var(--amber); }
+  .bar.t, .bar.b { left: 0; right: 0; height: calc(10 * var(--u)); } .bar.l1, .bar.r1 { top: 0; bottom: 0; width: calc(10 * var(--u)); }
+  .bar.t { top: 0; } .bar.b { bottom: 0; } .bar.l1 { left: 0; } .bar.r1 { right: 0; }
+  .lamp { position: absolute; width: calc(10 * var(--u)); height: calc(10 * var(--u)); background: #fff; opacity: 0; left: 0; top: 0; }
+  .dl { position: relative; display: inline-flex; align-items: center; gap: calc(28 * var(--u)); overflow: hidden; padding: calc(38 * var(--u)) calc(56 * var(--u));
+    background: var(--amber); color: var(--ink); font-size: max(15px, calc(44 * var(--u))); text-decoration: none; white-space: nowrap;
+    border-top: calc(8 * var(--u)) solid #fff3c4; border-bottom: calc(12 * var(--u)) solid var(--rust); }
+  .dl svg { width: 1.3em; height: 1.3em; flex: none; }
+  .dl:hover, .dl:focus-visible { background: #ffd773; }
+  .dl:focus-visible { outline: calc(8 * var(--u)) solid #fff; outline-offset: calc(40 * var(--u)); }
+  .shine { position: absolute; top: -20%; bottom: -20%; left: -30%; width: 14%; background: rgb(255 255 255 / 0.65); transform: skewX(-24deg); }
+  /* Ę the way the portal draws it: the plain letter and the hook as pixels of the font's 8x8 grid */
+  .og { position: relative; }
+  .og::after { content: ""; position: absolute; width: 0.125em; height: 0.125em; left: 0.625em; top: 0.875em; background: currentColor; box-shadow: 0 0.125em 0 currentColor, 0.125em 0.125em 0 currentColor; }
+  .sub { margin: 0; padding: 0 16px; font: 500 max(15px, calc(34 * var(--u)))/1.5 Chakra, sans-serif; color: var(--peri); }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main id="stage">
+  <h1><span class="sr">Party Portal</span><span aria-hidden="true"><span class="word"><span class="l">P</span><span class="l">A</span><span class="l">R</span><span class="l">T</span><span class="l">Y</span></span><span class="word"><span class="l">P</span><span class="l">O</span><span class="l">R</span><span class="l">T</span><span class="l">A</span><span class="l">L</span></span></span></h1>
+  <div class="frame">
+    <i class="bar t"></i><i class="bar r1"></i><i class="bar b"></i><i class="bar l1"></i>
+    <a class="dl" id="download" href="#" aria-label="Pobierz grę">
+      <!-- Lucide "download" (ISC) -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+      <span aria-hidden="true">POBIERZ GR<span class="og">E</span></span>
+      <i class="shine"></i>
+    </a>
+  </div>
+  <p class="sub">Party-Setup.exe, 101 MB, Windows 64-bit. Hasło ma gospodarz.</p>
+</main>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="gsap.min.js"></script>
+<script>
+  // Served from https://<owner>.github.io/<repo>/ ; the installer is the asset of that repository's latest release.
+  const link = document.getElementById("download");
+  link.href = `https://github.com/${location.hostname.split(".")[0]}/${location.pathname.split("/")[1]}/releases/latest/download/Party-Setup.exe`;
+
+  // Motion is opt-out with ?reducedmotion (the project's rule: the OS setting does not switch it off). Without script the page is whole.
+  if (window.gsap && !location.search.includes("reducedmotion")) animate();
+
+  function animate() {
+    const COLOURS = ["#ffc94a", "#ff8a3d", "#3ecf8e", "#ff5a5f", "#5a9bff", "#f4efe0"];
+    const rand = gsap.utils.random;
+    const sky = document.getElementById("sky"), fx = document.getElementById("fx");
+    const sc = sky.getContext("2d"), fc = fx.getContext("2d");
+    const frame = document.querySelector(".frame"), stage = document.getElementById("stage");
+    let w, h, stars = [], bits = [], comet = null, nextComet = 3;
+    const pointer = { x: 0, y: 0 }, drift = { x: 0, y: 0, speed: 1 };
+
+    function resize() {
+      w = sky.width = fx.width = innerWidth;
+      h = sky.height = fx.height = innerHeight;
+      stars = Array.from({ length: Math.round((w * h) / 7000) }, () => ({ x: rand(0, w), y: rand(0, h), z: rand([1, 1, 1, 2, 2, 3]), t: rand(0, 6.3) }));
+    }
+    addEventListener("resize", resize);
+    resize();
+    addEventListener("pointermove", (e) => { pointer.x = e.clientX / w - 0.5; pointer.y = e.clientY / h - 0.5; });
+
+    function burst(x, y, count, power) {
+      for (let i = 0; i < count; i++) {
+        const a = rand(0, Math.PI * 2), v = rand(power * 0.3, power);
+        bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - power * 0.4, size: rand([4, 6, 8, 10]), colour: rand(COLOURS), life: rand(0.7, 1.5) });
+      }
+    }
+
+    gsap.ticker.add((time, ms) => {
+      const dt = Math.min(ms / 1000, 0.05);
+      drift.x += (pointer.x - drift.x) * 0.05;
+      drift.y += (pointer.y - drift.y) * 0.05;
+      sc.clearRect(0, 0, w, h);
+      for (const s of stars) {
+        s.y = (s.y + s.z * 9 * drift.speed * dt) % h;
+        sc.globalAlpha = 0.35 + 0.45 * Math.abs(Math.sin(time * s.z * 0.7 + s.t));
+        sc.fillStyle = s.z === 3 ? "#f4efe0" : "#8f9bd6";
+        const x = s.x - drift.x * s.z * 28, y = s.y - drift.y * s.z * 28;
+        // during the opening rush the stars stretch into streaks
+        sc.fillRect(x, y, s.z, s.z + Math.max(0, drift.speed - 1) * s.z * 0.8);
+      }
+      if (time > nextComet) {
+        comet = { x: rand(w * 0.2, w), y: rand(0, h * 0.4), life: 0.9 };
+        nextComet = time + rand(3, 7);
+      }
+      if (comet) {
+        comet.x -= 900 * dt; comet.y += 380 * dt; comet.life -= dt;
+        for (let i = 0; i < 12; i++) {
+          sc.globalAlpha = Math.max(0, comet.life) * (1 - i / 12);
+          sc.fillStyle = "#fff3c4";
+          sc.fillRect(comet.x + i * 12, comet.y - i * 5, 5, 5);
+        }
+        if (comet.life <= 0) comet = null;
+      }
+      sc.globalAlpha = 1;
+      fc.clearRect(0, 0, w, h);
+      bits = bits.filter((b) => (b.life -= dt) > 0);
+      for (const b of bits) {
+        b.vy += 900 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+        fc.globalAlpha = Math.min(1, b.life * 2);
+        fc.fillStyle = b.colour;
+        fc.fillRect(Math.round(b.x), Math.round(b.y), b.size, b.size);
+      }
+      fc.globalAlpha = 1;
+    });
+
+    const letters = gsap.utils.toArray(".l");
+    const shake = (power) => gsap.fromTo(stage, { y: power }, { y: 0, duration: 0.35, ease: "elastic.out(1.4, 0.25)" });
+    const centre = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r]; };
+
+    // ONE opening timeline: rush of stars, letters slam down word by word, the frame draws itself, the button pops, the line types in.
+    const tl = gsap.timeline({ delay: 0.15, onComplete: idle });
+    tl.fromTo(drift, { speed: 60 }, { speed: 1, duration: 1.6, ease: "power3.out" }, 0);
+    document.querySelectorAll(".word").forEach((word, i) => {
+      const at = 0.25 + i * 0.55;
+      const set = word.querySelectorAll(".l");
+      gsap.set(set, { color: "#fff" });
+      tl.from(set, { y: () => -innerHeight * 0.8, scaleY: 1.7, scaleX: 0.7, autoAlpha: 0, duration: 0.42, ease: "power3.in", stagger: 0.07 }, at);
+      set.forEach((letter, j) => {
+        const hit = at + 0.42 + j * 0.07;
+        tl.to(letter, { scaleY: 0.62, scaleX: 1.3, duration: 0.07, ease: "none" }, hit)
+          .to(letter, { scaleY: 1, scaleX: 1, duration: 0.5, ease: "elastic.out(1.2, 0.35)" }, hit + 0.07)
+          .to(letter, { color: "#ffc94a", duration: 0.35 }, hit)
+          .call(() => { const [x, , r] = centre(letter); burst(x, r.bottom, 7, 260); shake(5); }, null, hit);
+      });
+    });
+    tl.addLabel("frame", 1.75)
+      .from(".bar.t", { scaleX: 0, transformOrigin: "0 50%", duration: 0.18, ease: "none" }, "frame")
+      .from(".bar.r1", { scaleY: 0, transformOrigin: "50% 0", duration: 0.09, ease: "none" }, "frame+=0.18")
+      .from(".bar.b", { scaleX: 0, transformOrigin: "100% 50%", duration: 0.18, ease: "none" }, "frame+=0.27")
+      .from(".bar.l1", { scaleY: 0, transformOrigin: "50% 100%", duration: 0.09, ease: "none" }, "frame+=0.45")
+      .from(link, { scale: 0, duration: 0.6, ease: "back.out(2.4)" }, "frame+=0.4")
+      .call(() => { const [x, y] = centre(link); burst(x, y, 70, 640); shake(14); }, null, "frame+=0.62");
+    const sub = document.querySelector(".sub"), text = sub.textContent, typed = { n: 0 };
+    tl.fromTo(typed, { n: 0 }, { n: text.length, duration: 1.1, ease: "none", immediateRender: true,
+      onUpdate: () => { sub.innerHTML = ""; sub.append(text.slice(0, Math.round(typed.n))); const rest = document.createElement("span"); rest.style.visibility = "hidden"; rest.textContent = text.slice(Math.round(typed.n)); sub.append(rest); } }, "frame+=0.7");
+
+    /* After the opening: a wave through the title, a shine over the button, a breathing button and lamps running around the frame. */
+    function idle() {
+      gsap.timeline({ repeat: -1, repeatDelay: 2.2 })
+        .to(letters, { y: "-0.16em", color: "#fff", duration: 0.22, ease: "power2.out", stagger: { each: 0.06, yoyo: true, repeat: 1 } });
+      gsap.fromTo(".shine", { xPercent: 0, skewX: -24 }, { xPercent: 1100, skewX: -24, duration: 0.8, ease: "power1.inOut", repeat: -1, repeatDelay: 2.4 });
+      gsap.to(".frame", { scale: 1.035, duration: 0.7, ease: "sine.inOut", yoyo: true, repeat: -1 });
+      document.querySelectorAll(".frame .bar.t").forEach(() => {
+        for (let i = 0; i < 6; i++) {
+          const lamp = document.createElement("i");
+          lamp.className = "lamp";
+          frame.append(lamp);
+          const run = { p: i / 6 };
+          gsap.to(run, { p: i / 6 + 1, duration: 3.2, ease: "none", repeat: -1, onUpdate: () => {
+            const s = lamp.offsetWidth, a = frame.offsetWidth - s, b = frame.offsetHeight - s;
+            let d = (run.p % 1) * 2 * (a + b), x, y;
+            if (d < a) { x = d; y = 0; } else if ((d -= a) < b) { x = a; y = d; } else if ((d -= b) < a) { x = a - d; y = b; } else { x = 0; y = b - (d - a); }
+            gsap.set(lamp, { x, y, opacity: 1 });
+          } });
+        }
+      });
+    }
+
+    // a title letter jumps when touched
+    letters.forEach((letter) => letter.addEventListener("pointerenter", () => {
+      if (tl.isActive()) return;
+      gsap.timeline({ defaults: { overwrite: "auto" } }).to(letter, { y: "-0.3em", color: "#fff", scaleY: 1.15, scaleX: 0.9, duration: 0.18, ease: "power2.out" })
+        .to(letter, { y: 0, color: "#ffc94a", scaleY: 1, scaleX: 1, duration: 0.5, ease: "bounce.out" });
+      const [x, y] = centre(letter);
+      burst(x, y, 10, 220);
+    }));
+    link.addEventListener("pointerenter", () => gsap.to(link, { scale: 1.08, duration: 0.25, ease: "back.out(3)" }));
+    link.addEventListener("pointerleave", () => gsap.to(link, { scale: 1, y: 0, duration: 0.25 }));
+    link.addEventListener("pointerdown", () => gsap.to(link, { y: 8, scale: 0.97, duration: 0.07 }));
+    link.addEventListener("pointerup", () => gsap.to(link, { y: 0, scale: 1.08, duration: 0.3, ease: "back.out(4)" }));
+    // the download itself is the browser's: the show does not delay it
+    link.addEventListener("click", () => {
+      const [x, y] = centre(link);
+      burst(x, y, 160, 900);
+      shake(22);
+      gsap.fromTo(drift, { speed: 40 }, { speed: 1, duration: 1.4, ease: "power3.out" });
+    });
+  }
+</script>
+</body>
+</html>
